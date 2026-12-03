@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        maven { url 'file:///opt/maven-repo' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = "Appine"
+include ':app', ':core', ':termux-terminal-emulator'

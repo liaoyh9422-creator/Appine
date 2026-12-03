@@ -1,0 +1,7 @@
+{
+  "label": "快捷指令",
+  "panel": "ui",
+  "params": {
+    "file": "ui/shortcuts.json"
+  }
+}

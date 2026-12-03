@@ -1,0 +1,7 @@
+{
+  "label": "使用说明",
+  "panel": "text",
+  "params": {
+    "text": "右侧栏配置示例\n\n1. label：按钮名字，4-6 字\n2. panel：monitor / command / text / script / ui / empty\n3. params.metrics：监控显示哪几块、叫什么、什么顺序\n4. command 面板点击后执行；script 面板按 interval 自动执行\n5. ui 面板用 JSON 描述界面（见项目 docs/UI_DSL.md）\n\n保存后约 300ms 自动刷新，不需要切后台。"
+  }
+}

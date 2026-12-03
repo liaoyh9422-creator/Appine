@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "refresh": 1000,
+  "root": {
+    "type": "column",
+    "padding": 14,
+    "gap": 10,
+    "children": [
+      { "type": "text", "text": "应用内存", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "text", "text": "PSS {{metric:pss}} · 堆 {{metric:heap}}", "size": 12 },
+      { "type": "progress", "value": "{{metric:heap_used}}", "max": 100, "height": 8 },
+
+      { "type": "text", "text": "处理器", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "row", "gap": 8, "align": "center", "children": [
+        { "type": "text", "text": "{{metric:cpu}}", "size": 12, "flex": 1 },
+        { "type": "text", "text": "{{metric:threads}} 线程 · {{metric:fds}} fd", "size": 11, "color": "dim" }
+      ]},
+
+      { "type": "text", "text": "系统内存", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "text", "text": "{{metric:sysmem}}", "size": 12 },
+      { "type": "progress", "value": "{{metric:sysmem_used}}", "max": 100, "height": 8 },
+
+      { "type": "text", "text": "存储", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "text", "text": "{{metric:storage}}", "size": 12 },
+      { "type": "progress", "value": "{{metric:storage_used}}", "max": 100, "height": 8 },
+
+      { "type": "text", "text": "网络", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "text", "text": "{{metric:network}}", "size": 12 },
+
+      { "type": "text", "text": "运行", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "text", "text": "{{metric:uptime}}", "size": 12 },
+
+      { "type": "row", "gap": 8, "children": [
+        { "type": "button", "text": "刷新", "height": 40, "flex": 1, "onClick": [
+          { "action": "refresh" },
+          { "action": "toast", "text": "已刷新" }
+        ]},
+        { "type": "button", "text": "磁盘详情", "height": 40, "flex": 1, "onClick": [
+          { "action": "run", "command": "df -h /" }
+        ]}
+      ]},
+
+      { "type": "text", "text": "命令输出", "size": 10, "color": "dim", "weight": "bold" },
+      { "type": "output", "command": "free -h | sed -n 2p", "interval": 5000 }
+    ]
+  }
+}

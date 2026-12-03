@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "refresh": 1000,
+  "root": {
+    "type": "column",
+    "padding": 14,
+    "gap": 10,
+    "children": [
+      {
+        "type": "text",
+        "text": "快捷指令",
+        "size": 16,
+        "weight": "bold"
+      },
+      {
+        "type": "text",
+        "text": "点击后发送到当前终端会话",
+        "size": 11,
+        "color": "dim"
+      },
+      {
+        "type": "text",
+        "text": "系统",
+        "size": 10,
+        "color": "dim",
+        "weight": "bold"
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "button",
+            "text": "磁盘",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "df -h"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "text": "内存",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "free -h"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "button",
+            "text": "进程数",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "printf '可见进程: '; ls /proc | grep -cE '^[0-9]+$'"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "text": "系统信息",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "uname -a"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "开发",
+        "size": 10,
+        "color": "dim",
+        "weight": "bold"
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "button",
+            "text": "更新软件源",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "apt update"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "text": "清理缓存",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "apt clean"
+              },
+              {
+                "action": "toast",
+                "text": "已发送"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "button",
+            "text": "Node 版本",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "node -v 2>/dev/null || echo '未安装 node'"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "text": "Git 状态",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "git status 2>/dev/null || echo '当前目录不是仓库'"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "常用目录",
+        "size": 10,
+        "color": "dim",
+        "weight": "bold"
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "button",
+            "text": "Download",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "cd /sdcard/Download && pwd"
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "text": "根目录",
+            "height": 40,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "run",
+                "command": "cd / && pwd"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "divider"
+      },
+      {
+        "type": "row",
+        "gap": 8,
+        "children": [
+          {
+            "type": "text",
+            "text": "当前时间",
+            "size": 10,
+            "color": "dim",
+            "weight": "bold",
+            "flex": 1
+          },
+          {
+            "type": "button",
+            "text": "复制路径",
+            "height": 32,
+            "flex": 1,
+            "onClick": [
+              {
+                "action": "copy",
+                "text": "/sdcard/Download"
+              },
+              {
+                "action": "toast",
+                "text": "已复制"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "output",
+        "command": "date '+%F %T'",
+        "interval": 3000
+      }
+    ]
+  }
+}

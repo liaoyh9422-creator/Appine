@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#0D1117</color>
+    <color name="app_surface">#161B22</color>
+    <color name="app_surface_alt">#21262D</color>
+    <color name="app_border">#30363D</color>
+    <color name="app_text">#E6EDF3</color>
+    <color name="app_dim">#8B949E</color>
+    <color name="app_accent">#58A6FF</color>
+    <color name="app_green">#2EA043</color>
+    <color name="app_red">#DA3633</color>
+    <color name="app_yellow">#D29922</color>
+    <color name="ic_launcher_background">#0D55FF</color>
+</resources>
