@@ -50,7 +50,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 未配置，将产出未签名 APK"
             exit 0
           fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > proot.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > app/proot.keystore
           {
             echo "storeFile=proot.keystore"
             echo "storePassword=$KEYSTORE_PASSWORD"
