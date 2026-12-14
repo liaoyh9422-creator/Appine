@@ -16,4 +16,5 @@ app/proot.keystore
 releases/
 tools/plugins/debs/
 tools/plugins/files/node-headers.tar.gz
+tools/plugins/files/rtk
 tools/__pycache__/

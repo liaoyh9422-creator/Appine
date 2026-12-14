@@ -15,6 +15,14 @@ case "${APPINE_COMPONENT:?缺少 APPINE_COMPONENT}" in
         is_aarch64_elf "$JDK/bin/javac" || fail "javac 不是 ARM64 ELF"
         "$BIN/java" -version >/dev/null 2>&1 || fail "java 无法运行"
         "$BIN/javac" -version >/dev/null 2>&1 || fail "javac 无法运行"
+        if [ -x "$BIN/rtk" ]; then
+            "$BIN/rtk" --version >/dev/null 2>&1 || fail "rtk 无法运行"
+            "$BIN/fd" --version >/dev/null 2>&1 || fail "fd 无法运行"
+            "$BIN/jq" --version >/dev/null 2>&1 || fail "jq 无法运行"
+            "$BIN/tree" --version >/dev/null 2>&1 || fail "tree 无法运行"
+            "$BIN/bat" --version >/dev/null 2>&1 || fail "bat 无法运行"
+            "$BIN/7z" i >/dev/null 2>&1 || fail "7z 无法运行"
+        fi
         ;;
     sdk)
         [ -s "$BUILD_TOOLS/lib/d8.jar" ] || fail "缺少 d8.jar"

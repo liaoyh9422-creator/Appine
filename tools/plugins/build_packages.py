@@ -25,11 +25,15 @@ SDK_TOOLS = 'android-sdk-tools-static-aarch64.zip'
 
 COMPONENTS = {
     'jdk17': {
-        'name': 'JDK 17（ARM64）',
-        'description': 'OpenJDK 17 ARM64 运行时与编译工具，提供 java/javac/keytool/jarsigner。',
+        'name': 'JDK 17 + AI CLI 工具集（ARM64）',
+        'description': 'OpenJDK 17 ARM64 运行时与编译工具，并集成 rtk、fd、jq、tree、bat、7z。',
+        'version': '1.0.1',
         'component': 'jdk',
         'archives': [JDK],
-        'links': ['java', 'javac', 'jar', 'javap', 'keytool', 'jarsigner', 'jlink', 'jshell'],
+        'debs': 'aitoolkit',
+        'local_files': [('files/rtk', 'payload/files/rtk')],
+        'links': ['java', 'javac', 'jar', 'javap', 'keytool', 'jarsigner', 'jlink', 'jshell',
+                  'rtk', 'fd', 'jq', 'tree', 'bat', '7z'],
         'env': {'JAVA_HOME': '{tools}/jdk'},
         'launch': 'java -version',
     },
@@ -106,6 +110,7 @@ NODE_SRC = '/storage/emulated/0/Download/Node.js&Web全栈套件.txplugin'
 COMPONENTS['nodejs-suite'] = {
     'name': 'Node.js 22 全栈运行时（ARM64）',
     'description': 'Node.js 22.22.3、npm 10.9.8、pnpm 12.4.2、yarn 1.22.22 与 corepack，完全离线。',
+    'version': '1.0.1',
     'component': 'node',
     'source': NODE_SRC,
     'archives': [],
@@ -118,7 +123,7 @@ COMPONENTS['nodejs-suite'] = {
 COMPONENTS['node-build-tools'] = {
     'name': 'Node 原生编译工具链（ARM64）',
     'description': 'python3、make、g++、libc6-dev 与 Node 22 头文件，离线编译 node-gyp 原生模块。',
-    'version': '1.0.3',
+    'version': '1.0.4',
     'component': 'nodebuild',
     'archives': [],
     'debs': 'nodebuild',
@@ -153,8 +158,18 @@ class ZipWriter:
                                 time, date, crc, csize, usize, len(name_bytes), 0))
         self._write(name_bytes)
 
+    @staticmethod
+    def _mode(name, source_mode=0):
+        mode = source_mode & 0o777
+        if not mode:
+            mode = 0o644
+        if '/bin/' in name or name.endswith('.sh'):
+            mode |= 0o111
+        return 0o100000 | mode
+
     def add_bytes(self, name, data, compress=True):
         name_bytes = name.encode('utf-8')
+        mode = self._mode(name)
         crc = zlib.crc32(data) & 0xffffffff
         if compress:
             deflater = zlib.compressobj(9, zlib.DEFLATED, -15)
@@ -166,10 +181,12 @@ class ZipWriter:
         time, date = dos_time((2026, 1, 1, 0, 0, 0))
         self._local(name_bytes, method, time, date, crc, len(payload), len(data))
         self._write(payload)
-        self.entries.append((name_bytes, method, time, date, crc, len(payload), len(data), self.offset - len(payload) - 30 - len(name_bytes)))
+        self.entries.append((name_bytes, method, time, date, crc, len(payload), len(data),
+                             self.offset - len(payload) - 30 - len(name_bytes), mode))
 
     def add_raw_stream(self, name, source, info):
         name_bytes = name.encode('utf-8')
+        mode = self._mode(name, info.external_attr >> 16)
         time, date = dos_time(info.date_time)
         csize = info.compress_size
         usize = info.file_size
@@ -189,14 +206,14 @@ class ZipWriter:
             self._write(chunk)
             remaining -= len(chunk)
         self.entries.append((name_bytes, info.compress_type, time, date,
-                             info.CRC, csize, usize, start))
+                             info.CRC, csize, usize, start, mode))
 
     def close(self):
         cd_start = self.offset
-        for name_bytes, method, time, date, crc, csize, usize, start in self.entries:
+        for name_bytes, method, time, date, crc, csize, usize, start, mode in self.entries:
             self._write(struct.pack('<IHHHHHHIIIHHHHHII', 0x02014b50, 0x031E, 20,
                                     0x0800, method, time, date, crc, csize, usize,
-                                    len(name_bytes), 0, 0, 0, 0, 0o100644 << 16, start))
+                                    len(name_bytes), 0, 0, 0, 0, mode << 16, start))
             self._write(name_bytes)
         cd_size = self.offset - cd_start
         self._write(struct.pack('<IHHHHIIH', 0x06054b50, 0, 0,
@@ -312,7 +329,7 @@ def build(targets=None):
     if targets:
         return
     readme = OUT / 'README.txt'
-    lines = ['Appine 工具链插件（6 个，各自独立，无需依赖）', '']
+    lines = [f'Appine 工具链插件（{len(COMPONENTS)} 个，各自独立，共存时自动硬链接去重）', '']
     for plugin_id, spec in COMPONENTS.items():
         version = spec.get('version', VERSION)
         size = (OUT / ('%s-%s.appplugin' % (plugin_id, version))).stat().st_size / 1048576.0

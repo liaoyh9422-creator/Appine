@@ -5,7 +5,7 @@ set -eu
 . "$(dirname "$0")/lib.sh"
 
 install_jdk() {
-    if [ ! -x "$JDK/bin/java" ]; then
+    if [ ! -x "$JDK/bin/java" ] && ! reuse_existing_tree "jdk" "bin/javac" "$JDK" "JDK 17"; then
         need "$ARCHIVES/jdk-17-aarch64-linux.tar.gz"
         log "解压 JDK 17"
         rm -rf "$JDK" "$TOOLS/.jdk"
@@ -46,16 +46,18 @@ EOF
 
 install_gradle() {
     [ -x "$GRADLE/bin/gradle" ] && return 0
-    need "$ARCHIVES/gradle-8.14.2-bin.zip"
     ensure_bin
-    log "解压 Gradle 8.14.2"
-    rm -rf "$GRADLE" "$TOOLS/.gradle"
-    extract_zip "$ARCHIVES/gradle-8.14.2-bin.zip" "$TOOLS/.gradle"
-    found=$(find "$TOOLS/.gradle" -type f -name 'gradle-launcher-8.14.2.jar' -print | head -n 1)
-    [ -n "$found" ] || die "Gradle 归档解压失败"
-    found=$(dirname "$(dirname "$found")")
-    mv "$found" "$GRADLE"
-    rm -rf "$TOOLS/.gradle"
+    if ! reuse_existing_tree "gradle" "lib/gradle-launcher-8.14.2.jar" "$GRADLE" "Gradle 8.14.2"; then
+        need "$ARCHIVES/gradle-8.14.2-bin.zip"
+        log "解压 Gradle 8.14.2"
+        rm -rf "$GRADLE" "$TOOLS/.gradle"
+        extract_zip "$ARCHIVES/gradle-8.14.2-bin.zip" "$TOOLS/.gradle"
+        found=$(find "$TOOLS/.gradle" -type f -name 'gradle-launcher-8.14.2.jar' -print | head -n 1)
+        [ -n "$found" ] || die "Gradle 归档解压失败"
+        found=$(dirname "$(dirname "$found")")
+        mv "$found" "$GRADLE"
+        rm -rf "$TOOLS/.gradle"
+    fi
     chmod 755 "$GRADLE/bin/gradle"
     cat > "$BIN/gradle" <<EOF
 #!/bin/sh
@@ -69,6 +71,9 @@ EOF
 
 install_platform() {
     [ -s "$SDK/platforms/android-34/android.jar" ] && return 0
+    if reuse_existing_tree "android-sdk/platforms/android-34" "android.jar" "$SDK/platforms/android-34" "Android Platform 34"; then
+        return 0
+    fi
     need "$ARCHIVES/platform-34-ext7_r03.zip"
     log "解压 Android Platform 34"
     rm -rf "$SDK/platforms/android-34" "$TOOLS/.platform"
@@ -83,6 +88,13 @@ install_platform() {
 }
 
 install_build_tools() {
+    if reuse_existing_tree "android-sdk/build-tools/35.0.0" "aapt2" "$BUILD_TOOLS" "Build-Tools 35"; then
+        if [ -s "$BUILD_TOOLS/lib/d8.jar" ] && is_aarch64_elf "$BUILD_TOOLS/aapt2"; then
+            log "Build-Tools 35 安装完成"
+            return 0
+        fi
+        rm -rf "$BUILD_TOOLS"
+    fi
     need "$ARCHIVES/build-tools_r35_linux.zip"
     if [ ! -s "$BUILD_TOOLS/lib/d8.jar" ]; then
         log "解压 Build-Tools 35"
@@ -368,12 +380,21 @@ EOF
 
 
 install_node() {
-    need "$PAYLOAD/runtime/22.22.3/bin/node"
     log "部署 Node.js 22.22.3"
     mkdir -p "$TOOLS/runtime"
-    rm -rf "$TOOLS/runtime/22.22.3"
-    cp -a "$PAYLOAD/runtime/22.22.3" "$TOOLS/runtime/22.22.3"
     RT="$TOOLS/runtime/22.22.3"
+    node_src="$PAYLOAD/runtime/22.22.3/bin/node"
+    if [ -f "$node_src" ]; then
+        chmod 755 "$node_src" 2>/dev/null || true
+    fi
+    if [ -x "$node_src" ]; then
+        rm -rf "$RT"
+        mv "$PAYLOAD/runtime/22.22.3" "$RT"
+        rm -rf "$PAYLOAD/runtime"
+    elif [ -f "$RT/bin/node" ]; then
+        chmod 755 "$RT/bin/node" 2>/dev/null || true
+    fi
+    [ -x "$RT/bin/node" ] || die "缺少可执行的 node: $RT/bin/node"
     chmod 755 "$RT/bin/node"
     for exe in "$RT"/lib/node_modules/pnpm/node_modules/@pnpm/exe.*/*; do
         [ -f "$exe" ] && chmod 755 "$exe"
@@ -408,19 +429,20 @@ install_nodebuild() {
         # pre-depends (python3-minimal sort before python3.12-minimal), so run
         # several passes until the toolchain is actually usable.
         for pass in 1 2 3; do
-            dpkg -i "$debs"/*.deb >/dev/null 2>&1 || true
-            dpkg --configure -a >/dev/null 2>&1 || true
+            log "dpkg 安装第 $pass 轮"
+            dpkg -i "$debs"/*.deb 2>&1 || true
+            dpkg --configure -a 2>&1 || true
             if command -v python3 >/dev/null 2>&1 \
                     && command -v g++ >/dev/null 2>&1 \
                     && command -v make >/dev/null 2>&1; then
                 break
             fi
         done
-        rm -rf "$debs"
     fi
     command -v g++ >/dev/null 2>&1 || die "g++ 安装失败"
     command -v make >/dev/null 2>&1 || die "make 安装失败"
-    command -v python3 >/dev/null 2>&1 || die "python3 安装失败"
+    command -v python3 >/dev/null 2>&1 || die "python3 安装失败（检查 python3 依赖 deb）"
+    rm -rf "$debs"
 
     need "$PAYLOAD/files/node-headers.tar.gz"
     log "解压 Node 头文件"
@@ -448,6 +470,7 @@ EOF
 
 install_git() {
     if command -v git >/dev/null 2>&1; then
+        rm -rf "$PAYLOAD/files/debs"
         log "git 已存在: $(git --version)"
         return 0
     fi
@@ -585,8 +608,42 @@ EOF
     log "逆向工具安装完成"
 }
 
+install_ai_toolkit() {
+    export DEBIAN_FRONTEND=noninteractive
+    debs="$PAYLOAD/files/debs"
+    if [ -d "$debs" ] && ls "$debs"/*.deb >/dev/null 2>&1; then
+        log "安装 AI CLI 工具包（fd / jq / tree / bat / 7z）"
+        dpkg -i "$debs"/*.deb >/dev/null 2>&1 || dpkg --configure -a >/dev/null 2>&1 || true
+        rm -rf "$debs"
+    fi
+    command -v fdfind >/dev/null 2>&1 || die "fd-find 安装失败"
+    command -v batcat >/dev/null 2>&1 || die "bat 安装失败"
+    command -v 7z >/dev/null 2>&1 || die "7zip 安装失败"
+    command -v jq >/dev/null 2>&1 || die "jq 安装失败"
+    command -v tree >/dev/null 2>&1 || die "tree 安装失败"
+
+    ensure_bin
+    ln -sfn "$(command -v fdfind)" "$BIN/fd"
+    ln -sfn "$(command -v batcat)" "$BIN/bat"
+    ln -sfn "$(command -v 7z)" "$BIN/7z"
+    ln -sfn "$(command -v jq)" "$BIN/jq"
+    ln -sfn "$(command -v tree)" "$BIN/tree"
+
+    if [ -f "$PAYLOAD/files/rtk" ]; then
+        mv -f "$PAYLOAD/files/rtk" "$BIN/rtk"
+        chmod 755 "$BIN/rtk"
+    fi
+    [ -x "$BIN/rtk" ] || die "缺少 rtk"
+    is_aarch64_elf "$BIN/rtk" || die "rtk 不是 ARM64 ELF"
+
+    if ! "$BIN/rtk" init -g --opencode --auto-patch --trust-filters </dev/null >/dev/null 2>&1; then
+        "$BIN/rtk" init -g --opencode --no-patch --no-trust-filters </dev/null >/dev/null 2>&1 || true
+    fi
+    log "AI CLI 工具集成完成"
+}
+
 case "${APPINE_COMPONENT:?缺少 APPINE_COMPONENT}" in
-    jdk) install_jdk ;;
+    jdk) install_jdk; install_ai_toolkit ;;
     sdk) install_sdk ;;
     ndk) install_ndk ;;
     rust) install_rust ;;

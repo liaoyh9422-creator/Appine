@@ -1,7 +1,0 @@
-{
-  "label": "系统监控",
-  "panel": "ui",
-  "params": {
-    "file": "ui/monitor.json"
-  }
-}

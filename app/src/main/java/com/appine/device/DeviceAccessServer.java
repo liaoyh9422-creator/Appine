@@ -3,18 +3,17 @@ package com.appine.device;
 import android.content.Context;
 import android.util.Log;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -80,18 +79,8 @@ public final class DeviceAccessServer {
         try (Socket client = socket) {
             client.setSoTimeout(30_000);
             InputStream input = client.getInputStream();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
-            String requestLine = reader.readLine();
-            if (requestLine == null) return;
-            Map<String, String> headers = new HashMap<>();
-            String line;
-            while ((line = reader.readLine()) != null && !line.isEmpty()) {
-                int index = line.indexOf(':');
-                if (index > 0) {
-                    headers.put(line.substring(0, index).trim().toLowerCase(),
-                            line.substring(index + 1).trim());
-                }
-            }
+            Map<String, String> headers = readHeaders(input);
+            if (headers == null) return;
             if (!token.equals(headers.get("x-token"))) {
                 respond(client.getOutputStream(), 401, -1, "bad token");
                 return;
@@ -118,6 +107,38 @@ public final class DeviceAccessServer {
         } catch (Throwable failure) {
             Log.w(TAG, "request failed", failure);
         }
+    }
+
+    /**
+     * Reads the request line and headers byte by byte so the body stays untouched in the
+     * stream. A BufferedReader would swallow the body while filling its buffer, and the raw
+     * read below would then block until the socket times out — which made every non-empty
+     * command fail with "cannot reach Appine (curl 52)".
+     */
+    private static Map<String, String> readHeaders(InputStream input) throws Exception {
+        Map<String, String> headers = new HashMap<>();
+        if (readLine(input) == null) return null;
+        String line;
+        while ((line = readLine(input)) != null && !line.isEmpty()) {
+            int index = line.indexOf(':');
+            if (index > 0) {
+                headers.put(line.substring(0, index).trim().toLowerCase(Locale.ROOT),
+                        line.substring(index + 1).trim());
+            }
+        }
+        return headers;
+    }
+
+    /** Reads one CRLF (or LF) terminated line as UTF-8 bytes; returns null at end of stream. */
+    private static String readLine(InputStream input) throws Exception {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        int value;
+        while ((value = input.read()) >= 0) {
+            if (value == '\n') break;
+            if (value != '\r') line.write(value);
+        }
+        if (value < 0 && line.size() == 0) return null;
+        return line.toString(StandardCharsets.UTF_8.name());
     }
 
     private static void respond(OutputStream output, int status, int exitCode, String body) throws Exception {

@@ -152,6 +152,7 @@ public final class PluginStore {
                 createCommandLinks(expected, expected.version, versionDir);
                 writeState(expected, true, null);
                 pruneOldVersions(pluginRoot, expected.version);
+                cleanupInstallPayload(versionDir);
                 return expected;
             } catch (Throwable failure) {
                 cleanupCommandLinks(expected);
@@ -468,10 +469,27 @@ public final class PluginStore {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        File[] children = file.listFiles();
-        if (children != null) for (File child : children) deleteTree(child);
+        if (file == null) return;
+        // Do not follow symlinks: dangling symlinks return exists()==false in Java.
+        boolean symlink = isSymlink(file);
+        if (!symlink && !file.exists()) return;
+        if (!symlink && file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
         file.delete();
+    }
+
+    /** Removes offline payload archives/files after install while keeping scripts/ for uninstall. */
+    private static void cleanupInstallPayload(File versionDir) {
+        File payload = new File(versionDir, "payload");
+        if (isSymlink(payload) || !payload.isDirectory()) return;
+        File[] children = payload.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if ("scripts".equals(child.getName())) continue;
+            deleteTree(child);
+        }
     }
 
     /** After a successful install only the active version is kept. */

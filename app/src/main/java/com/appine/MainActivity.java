@@ -862,7 +862,6 @@ public class MainActivity extends Activity implements Host {
     protected void onResume() {
         super.onResume();
         SandboxTimeZone.ensure(this);
-        if (rightSidebar != null) rightSidebar.refreshConfig();
         if (terminalView.getCurrentSession() != null) {
             terminalView.onScreenUpdated();
         }
@@ -889,8 +888,13 @@ public class MainActivity extends Activity implements Host {
 
     @Override
     public void runInTerminal(String command) {
+        runInTerminal(command, true);
+    }
+
+    @Override
+    public void runInTerminal(String command, boolean enter) {
         if (command == null || command.trim().isEmpty()) return;
-        final String line = command.endsWith("\n") ? command : command + "\n";
+        final String line = enter && !command.endsWith("\n") ? command + "\n" : command;
         runOnUiThread(() -> {
             TerminalSession session = terminalView.getCurrentSession();
             if (session != null && session.isRunning()) {

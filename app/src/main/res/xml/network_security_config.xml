@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Appine is a terminal/development tool whose model endpoint is user-defined.
+  Allow cleartext HTTP for local and LAN endpoints such as
+  http://127.0.0.1:3065/v1 or http://192.168.1.10:8080/v1.
+  HTTPS remains preferred for public endpoints.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

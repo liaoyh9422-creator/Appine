@@ -6,6 +6,11 @@ public interface Host {
     /** Send a command to the active terminal session, creating one when needed. */
     void runInTerminal(String command);
 
+    /** Send a command, optionally appending Enter. */
+    default void runInTerminal(String command, boolean enter) {
+        runInTerminal(command);
+    }
+
     /** Short user feedback. */
     void toast(String text);
 

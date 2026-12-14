@@ -2,11 +2,8 @@ package com.appine.sidebar;
 
 import android.app.Activity;
 import android.graphics.Color;
-import android.os.FileObserver;
-import android.os.Handler;
-import android.util.Log;
-import android.os.Looper;
 import android.graphics.Typeface;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,22 +11,21 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.appine.sidebar.panels.CommandPanel;
-import com.appine.sidebar.panels.EmptyPanel;
-import com.appine.sidebar.dsl.DslPanel;
-import com.appine.sidebar.panels.ScriptPanel;
+import com.appine.sidebar.panels.OpenCodeConfigsPanel;
+import com.appine.sidebar.panels.OpenCodePanel;
+import com.appine.sidebar.panels.ShortcutsPanel;
+import com.appine.sidebar.panels.SkillsPanel;
 import com.appine.sidebar.panels.SystemMonitorPanel;
-import com.appine.sidebar.panels.TextPanel;
 import com.appine.ui.UiTheme;
 
-import java.io.File;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Right-hand sidebar shell: a vertical list of fixed tabs plus a content area.
- * Each tab's name, panel type and parameters come from files/tabN.json, so a
- * change is picked up on resume without rebuilding the APK.
+ * Right-hand sidebar with fixed tabs implemented in Java. There is no tab JSON
+ * configuration and no file watcher: the tab list only changes when the app is rebuilt.
  */
 public final class RightSidebar {
 
@@ -43,6 +39,8 @@ public final class RightSidebar {
         }
     }
 
+    private static final String[] LABELS = {"系统监控", "快捷指令", "模型配置", "配置管理", "技能管理"};
+
     private final Activity activity;
     private final LinearLayout rail;
     private final FrameLayout content;
@@ -51,11 +49,6 @@ public final class RightSidebar {
     private final List<Panel> panels = new ArrayList<>();
     private final List<View> bodies = new ArrayList<>();
     private final List<TextView> tabs = new ArrayList<>();
-    private TabSpec[] specs;
-
-    private final Handler debounce = new Handler(Looper.getMainLooper());
-    private final Runnable reloadTask = this::refreshConfig;
-    private FileObserver watcher;
 
     private int selected = -1;
 
@@ -65,47 +58,19 @@ public final class RightSidebar {
         this.content = content;
         this.host = host;
 
-        specs = SidebarConfig.load(activity);
-        for (int i = 0; i < specs.length; i++) {
+        for (int i = 0; i < LABELS.length; i++) {
             panels.add(null);
             bodies.add(null);
         }
         buildRail();
         select(0);
-        startWatcher();
     }
 
-    /** Live reload: watch files/tabN.json so edits apply without backgrounding. */
-    private void startWatcher() {
-        if (watcher != null) return;
-        try {
-            watcher = new FileObserver(
-                    new File(activity.getFilesDir(), "tabs").getAbsolutePath(),
-                    FileObserver.CREATE | FileObserver.DELETE | FileObserver.MODIFY
-                            | FileObserver.MOVED_TO | FileObserver.MOVED_FROM
-                            | FileObserver.CLOSE_WRITE) {
-                @Override
-                public void onEvent(int event, String path) {
-                    if (path == null || !path.startsWith("tab") || !path.endsWith(".json")) return;
-                    debounce.removeCallbacks(reloadTask);
-                    debounce.postDelayed(reloadTask, 300L);
-                }
-            };
-            watcher.startWatching();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** Stop watching; called from the host Activity. */
+    /** Stop the visible panel; called from the host Activity. */
     public void release() {
         if (selected >= 0 && selected < panels.size() && panels.get(selected) != null) {
             panels.get(selected).onHide();
         }
-        if (watcher != null) {
-            watcher.stopWatching();
-            watcher = null;
-        }
-        debounce.removeCallbacks(reloadTask);
     }
 
     /** Host actions available to panels, may be null in previews. */
@@ -113,35 +78,15 @@ public final class RightSidebar {
         return host;
     }
 
-    /** Re-read all tab files: labels update in place, panel changes rebuild the slot. */
-    public void refreshConfig() {
-        TabSpec[] fresh = SidebarConfig.load(activity);
-        boolean rebuildSelected = false;
-        for (int i = 0; i < fresh.length && i < tabs.size(); i++) {
-            if (!fresh[i].label.equals(specs[i].label)) {
-                tabs.get(i).setText(fresh[i].label);
-            }
-            if (!fresh[i].samePanel(specs[i])) {
-                Panel panel = panels.get(i);
-                if (panel != null) panel.onHide();
-                panels.set(i, null);
-                bodies.set(i, null);
-                if (i == selected) rebuildSelected = true;
-            }
-        }
-        specs = fresh;
-        if (selected >= 0 && rebuildSelected) show(selected);
-    }
-
     private void buildRail() {
         rail.removeAllViews();
         tabs.clear();
         int sideMargin = UiTheme.dp(activity, 10);
         int rowGap = UiTheme.dp(activity, 4);
-        for (int i = 0; i < specs.length; i++) {
+        for (int i = 0; i < LABELS.length; i++) {
             final int index = i;
             TextView tab = new TextView(activity);
-            tab.setText(specs[i].label);
+            tab.setText(LABELS[i]);
             tab.setTextSize(13f);
             tab.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
             tab.setIncludeFontPadding(false);
@@ -158,7 +103,7 @@ public final class RightSidebar {
     }
 
     private void select(int index) {
-        if (index < 0 || index >= specs.length || index == selected) return;
+        if (index < 0 || index >= LABELS.length || index == selected) return;
         if (selected >= 0 && panels.get(selected) != null) panels.get(selected).onHide();
         selected = index;
         for (int i = 0; i < tabs.size(); i++) styleTab(tabs.get(i), i == index);
@@ -168,7 +113,7 @@ public final class RightSidebar {
     private void show(int index) {
         View body = bodies.get(index);
         if (body == null) {
-            Panel panel = createPanel(specs[index], index);
+            Panel panel = createPanel(index);
             panels.set(index, panel);
             body = panel.onCreateView(content);
             bodies.set(index, body);
@@ -181,39 +126,35 @@ public final class RightSidebar {
         if (panel != null) panel.onShow();
     }
 
-    private Panel createPanel(TabSpec spec, int index) {
+    private Panel createPanel(int index) {
         try {
-            return createPanelUnsafe(spec, index);
+            switch (index) {
+                case 0:
+                    return new SystemMonitorPanel(activity, host, new JSONObject());
+                case 1:
+                    return new ShortcutsPanel(activity, host);
+                case 2:
+                    return new OpenCodePanel(activity, host);
+                case 3:
+                    return new OpenCodeConfigsPanel(activity, host);
+                case 4:
+                    return new SkillsPanel(activity, host);
+                default:
+                    throw new IllegalArgumentException("未知 tab: " + index);
+            }
         } catch (Throwable failure) {
             Log.w("RightSidebar", "panel create failed", failure);
-            return new ErrorPanel(activity, spec, failure);
-        }
-    }
-
-    private Panel createPanelUnsafe(TabSpec spec, int index) {
-        switch (spec.panel) {
-            case SidebarConfig.PANEL_MONITOR:
-                return new SystemMonitorPanel(activity, host, spec.params);
-            case SidebarConfig.PANEL_COMMAND:
-                return new CommandPanel(activity, host, spec.text("command", ""));
-            case SidebarConfig.PANEL_TEXT:
-                return new TextPanel(activity, spec.text("text", ""));
-            case SidebarConfig.PANEL_SCRIPT:
-                return new ScriptPanel(activity, host, spec.params);
-            case SidebarConfig.PANEL_UI:
-                return new DslPanel(activity, host, spec.params);
-            default:
-                return new EmptyPanel(activity, spec, index);
+            return new ErrorPanel(activity, LABELS[index], failure);
         }
     }
 
     private static final class ErrorPanel implements Panel {
         private final String message;
 
-        ErrorPanel(Activity activity, TabSpec spec, Throwable failure) {
+        ErrorPanel(Activity activity, String label, Throwable failure) {
             String detail = failure == null || failure.getMessage() == null
                     ? "面板创建失败" : failure.getMessage();
-            this.message = spec.label + "\n\n" + detail;
+            this.message = label + "\n\n" + detail;
         }
 
         @Override
