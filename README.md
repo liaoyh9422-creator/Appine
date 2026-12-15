@@ -12,7 +12,7 @@
 - **OpenCode 模型配置**：检测/安装 OpenCode，配置自定义 Base URL、API Key 和模型。
 - **插件中心**：可安装 JDK、Android SDK/NDK、Rust、Flutter、逆向工具、Node.js 工具链等。
 - **连接与设备工具**：SSH 客户端/服务端、ADB 配对与连接、可选的 Shizuku 或 root 设备访问，以及存储挂载。
-- **其他集成**：环境变量、GitHub、启动器图标切换和本地 ZakoAI API 中继。
+- **其他集成**：环境变量、GitHub 和启动器图标切换。
 - 沙箱时区跟随设备，并配置网络所需的证书。
 
 ## 下载

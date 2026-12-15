@@ -41,7 +41,7 @@
 | SSH | `app/src/main/java/com/appine/ssh/`、`SshClientActivity.java`、`SshServerActivity.java` |
 | ADB 与设备访问 | `app/src/main/java/com/appine/adb/`、`app/src/main/java/com/appine/device/` |
 | 存储挂载与环境变量 | `app/src/main/java/com/appine/storage/`、`app/src/main/java/com/appine/environment/` |
-| GitHub 与 ZakoAI | `app/src/main/java/com/appine/github/`、`app/src/main/java/com/appine/zakoai/` |
+| GitHub 集成 | `app/src/main/java/com/appine/github/` |
 | 内置 OpenCode 插件包 | `app/src/main/assets/plugins/` |
 | 内置运行时 Debian 包 | `app/src/main/assets/runtime-debs/` |
 | PRoot ARM64 原生库 | `core/src/main/jniLibs/arm64-v8a/` |

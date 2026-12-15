@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -18,6 +20,8 @@ import com.appine.ui.UiTheme;
 
 public class MoreActivity extends Activity {
     private TextView rowNotifications;
+    private TextView rowBattery;
+    private TextView rowAllFiles;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -92,17 +96,6 @@ public class MoreActivity extends Activity {
         rowSshClient.setFocusable(true);
         rowSshClient.setOnClickListener(v -> startActivity(new Intent(this, SshClientActivity.class)));
 
-        TextView rowZakoai = findViewById(R.id.row_zakoai);
-        rowZakoai.setText("Zakoai Proxy\n内置 AI API 中转与 Web 控制台");
-        rowZakoai.setTextColor(Color.parseColor(UiTheme.C_TEXT));
-        rowZakoai.setTextSize(14f);
-        rowZakoai.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        rowZakoai.setLineSpacing(UiTheme.dp(this, 3), 1f);
-        rowZakoai.setBackground(UiTheme.roundRect(this, UiTheme.C_SURFACE, UiTheme.C_BORDER, 1, 8));
-        rowZakoai.setClickable(true);
-        rowZakoai.setFocusable(true);
-        rowZakoai.setOnClickListener(v -> startActivity(new Intent(this, ZakoaiActivity.class)));
-
         TextView rowPlugins = findViewById(R.id.row_plugins);
         rowPlugins.setText("插件中心\n导入 .appplugin、安装/卸载/日志");
         rowPlugins.setTextColor(Color.parseColor(UiTheme.C_TEXT));
@@ -133,12 +126,98 @@ public class MoreActivity extends Activity {
         rowNotifications.setClickable(true);
         rowNotifications.setFocusable(true);
         rowNotifications.setOnClickListener(v -> openNotificationSettings());
+
+        rowBattery = findViewById(R.id.row_battery);
+        rowBattery.setTextSize(14f);
+        rowBattery.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        rowBattery.setLineSpacing(UiTheme.dp(this, 3), 1f);
+        rowBattery.setBackground(UiTheme.roundRect(this, UiTheme.C_SURFACE, UiTheme.C_BORDER, 1, 8));
+        rowBattery.setClickable(true);
+        rowBattery.setFocusable(true);
+        rowBattery.setOnClickListener(v -> openBatterySettings());
+
+        rowAllFiles = findViewById(R.id.row_all_files);
+        rowAllFiles.setTextSize(14f);
+        rowAllFiles.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        rowAllFiles.setLineSpacing(UiTheme.dp(this, 3), 1f);
+        rowAllFiles.setBackground(UiTheme.roundRect(this, UiTheme.C_SURFACE, UiTheme.C_BORDER, 1, 8));
+        rowAllFiles.setClickable(true);
+        rowAllFiles.setFocusable(true);
+        rowAllFiles.setOnClickListener(v -> openAllFilesSettings());
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         updateNotificationRow();
+        updateBatteryRow();
+        updateAllFilesRow();
+    }
+
+    private void updateBatteryRow() {
+        boolean ignoring = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            ignoring = power != null && power.isIgnoringBatteryOptimizations(getPackageName());
+        }
+        rowBattery.setText("忽略电池优化\n"
+                + (ignoring ? "已允许 · 后台终端不受限制" : "未允许 · 点击申请"));
+        rowBattery.setTextColor(Color.parseColor(ignoring ? UiTheme.C_TEXT : UiTheme.C_YELLOW));
+    }
+
+    private void updateAllFilesRow() {
+        boolean granted = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            granted = Environment.isExternalStorageManager();
+        }
+        rowAllFiles.setText("所有文件访问\n"
+                + (granted ? "已允许 · 可挂载设备目录" : "未允许 · 点击去开启"));
+        rowAllFiles.setTextColor(Color.parseColor(granted ? UiTheme.C_TEXT : UiTheme.C_YELLOW));
+    }
+
+    private void openBatterySettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            boolean ignoring = power != null && power.isIgnoringBatteryOptimizations(getPackageName());
+            if (!ignoring) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName())));
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } catch (Throwable failure) {
+            openAppDetails();
+        }
+    }
+
+    private void openAllFilesSettings() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+                return;
+            } catch (Throwable ignored) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                    return;
+                } catch (Throwable ignored2) {
+                }
+            }
+        }
+        openAppDetails();
+    }
+
+    private void openAppDetails() {
+        try {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Throwable ignored) {
+        }
     }
 
     private void updateNotificationRow() {

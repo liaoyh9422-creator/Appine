@@ -21,7 +21,7 @@
 | SSH 客户端与服务端 | `app/src/main/java/com/appine/ssh/` |
 | ADB、配对与设备访问 | `app/src/main/java/com/appine/adb/`、`app/src/main/java/com/appine/device/` |
 | 存储挂载与环境变量 | `app/src/main/java/com/appine/storage/`、`app/src/main/java/com/appine/environment/` |
-| GitHub 与 ZakoAI 集成 | `app/src/main/java/com/appine/github/`、`app/src/main/java/com/appine/zakoai/` |
+| GitHub 集成 | `app/src/main/java/com/appine/github/` |
 
 ## 模块
 

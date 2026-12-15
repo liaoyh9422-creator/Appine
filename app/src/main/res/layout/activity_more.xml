@@ -145,22 +145,6 @@
                 android:textSize="14sp" />
 
             <TextView
-                android:id="@+id/row_zakoai"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginRight="12dp"
-                android:background="@color/app_surface"
-                android:paddingLeft="16dp"
-                android:paddingTop="14dp"
-                android:paddingRight="16dp"
-                android:paddingBottom="14dp"
-                android:text="Zakoai Proxy\n内置 AI API 中转与 Web 控制台"
-                android:textColor="@color/app_text"
-                android:textSize="14sp" />
-
-            <TextView
                 android:id="@+id/row_plugins"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -191,6 +175,39 @@
                 android:text="图标设置\n切换桌面应用图标"
                 android:textColor="@color/app_text"
                 android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/row_battery"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginRight="12dp"
+                android:background="@color/app_surface"
+                android:paddingLeft="16dp"
+                android:paddingTop="14dp"
+                android:paddingRight="16dp"
+                android:paddingBottom="14dp"
+                android:text="忽略电池优化\n后台终端不被系统限制"
+                android:textColor="@color/app_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/row_all_files"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginRight="12dp"
+                android:background="@color/app_surface"
+                android:paddingLeft="16dp"
+                android:paddingTop="14dp"
+                android:paddingRight="16dp"
+                android:paddingBottom="14dp"
+                android:text="所有文件访问\n存储挂载需要读取全盘"
+                android:textColor="@color/app_text"
+                android:textSize="14sp" />
+
             <TextView
                 android:id="@+id/row_notifications"
                 android:layout_width="match_parent"

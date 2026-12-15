@@ -71,7 +71,7 @@ public final class AppineWelcome {
             script.append(": > /").append(SEEN_MARKER).append(" 2>/dev/null\n");
         } else {
             script.append("printf '%s\\n' 'apt update && apt install <pkg>'\n");
-            script.append("printf '\\033[38;5;245m%s\\033[0m\\n' '更多 → 存储挂载 / SSH / Zakoai'\n");
+            script.append("printf '\\033[38;5;245m%s\\033[0m\\n' '更多 → 存储挂载 / SSH / 插件'\n");
             script.append("printf '\\n'\n");
         }
         return script.toString();
