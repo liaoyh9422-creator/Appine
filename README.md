@@ -38,7 +38,7 @@ sh gradlew assembleRelease
 - **快捷指令**：`ShortcutsPanel`，内置常用命令，并支持用户添加自定义命令；自定义命令可选择发送后是否自动回车。
 - **模型配置**：`OpenCodePanel`，只负责新建配置
 - **配置管理**：`OpenCodeConfigsPanel`，编辑、启用/停用、设为生效、删除已生成配置
-- **技能管理**：`SkillsPanel`，管理 `~/.config/opencode/skills` 下的 SKILL.md，支持新建、编辑、启用/停用、删除；内置 AiCode 提示词模板，按需手动安装
+- **技能管理**：`SkillsPanel`，管理 `~/.config/opencode/skills` 下的 SKILL.md，支持新建、编辑、启用/停用、删除；内置通用提示词模板，按需手动安装
 
 不再读取 `tabN.json`，也没有配置文件监听或热重载。修改 tab 需要改代码并重新构建。
 

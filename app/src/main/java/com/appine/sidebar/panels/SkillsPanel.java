@@ -114,7 +114,7 @@ public final class SkillsPanel implements RightSidebar.Panel {
         builtinTitle = sectionTitle("内置模板");
         root.addView(builtinTitle);
         builtinHint = new TextView(activity);
-        builtinHint.setText("来自 AiCode 提示词的精简版；点“安装”后才写入技能目录");
+        builtinHint.setText("点“安装”后才写入技能目录");
         builtinHint.setTextColor(Color.parseColor(UiTheme.C_DIM));
         builtinHint.setTextSize(10f);
         builtinHint.setPadding(0, dp(2), 0, 0);

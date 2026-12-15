@@ -34,24 +34,30 @@ public final class SkillStore {
     private static final int MAX_SKILL_BYTES = 4 * 1024 * 1024;
     private static final String TEMPLATE_ROOT = "skills";
     private static final SkillTemplate[] TEMPLATES = {
-            new SkillTemplate("aicode-core", "AiCode 核心规范",
-                    "按 AiCode 编程助手的方式处理软件工程任务：沟通、编码纪律、安全、工具与项目规则。",
+            new SkillTemplate("core-rules", "核心规范",
+                    "处理软件工程任务的通用规范：沟通、编码纪律、安全、工具与项目规则。",
                     "核心行为规范 · 适配 OpenCode"),
-            new SkillTemplate("aicode-init", "项目规则生成",
+            new SkillTemplate("project-rules", "项目规则生成",
                     "创建或更新 AGENTS.md / CLAUDE.md，提炼构建、测试、架构和仓库约定。",
                     "项目规则 · AGENTS.md"),
-            new SkillTemplate("aicode-plan", "只读规划",
+            new SkillTemplate("plan-mode", "只读规划",
                     "先探索代码库、比较方案并给出实施计划，不修改文件。",
                     "规划模式 · 不改文件"),
-            new SkillTemplate("aicode-goal", "目标自主循环",
+            new SkillTemplate("goal-loop", "目标自主循环",
                     "围绕一个跨回合目标持续推进，按证据验收，避免缩小目标。",
                     "长期目标 · 完成审计"),
-            new SkillTemplate("aicode-commit", "Git 提交信息",
+            new SkillTemplate("commit-message", "Git 提交信息",
                     "根据 git diff 生成一行 Conventional Commits 提交信息。",
                     "Git · Conventional Commits"),
-            new SkillTemplate("aicode-subagent", "子代理协作",
+            new SkillTemplate("subagent", "子代理协作",
                     "拆分可独立完成的工作、编写子代理指令并整合结果。",
-                    "子代理 · 任务拆分")
+                    "子代理 · 任务拆分"),
+            new SkillTemplate("container-layout", "容器目录规范",
+                    "决定文件放哪、判断路径能否删除时使用：分区、寿命与禁区。",
+                    "路径分区 · 寿命与禁区"),
+            new SkillTemplate("agent-hygiene", "收工清理",
+                    "会话结束前清理临时文件、停掉进程，只留下成果。",
+                    "临时文件 · 收工检查")
     };
 
     private final Context context;
